@@ -70,6 +70,15 @@ export type MediaRow = {
   sort_order: number;
 };
 
+/**
+ * Foto's staan nieuwste eerst, video's in de volgorde waarin ze erbij kwamen.
+ *
+ * Op verzoek van de band: wie een foto toevoegt, wil hem bovenaan zien en niet
+ * onderaan de galerij. Een nieuwe rij krijgt de hoogste `sort_order` (zie
+ * addMedia), dus aflopend sorteren zet hem vooraan. Dat gebeurt hier, in de
+ * query, omdat elke lijst hierdoorheen komt — de homepage, /fotos, het scherm,
+ * /beheer/inhoud en de Band App — en ze zo niet uit de pas kunnen lopen.
+ */
 async function readMedia(): Promise<MediaRow[]> {
   const sql = getDb();
   if (!sql) return [];
@@ -78,7 +87,10 @@ async function readMedia(): Promise<MediaRow[]> {
     const rows = (await sql`
       SELECT id, kind, url, alt, caption, sort_order
       FROM site_media
-      ORDER BY sort_order, id
+      ORDER BY
+        kind,
+        CASE WHEN kind = 'photo' THEN -sort_order ELSE sort_order END,
+        CASE WHEN kind = 'photo' THEN -id ELSE id END
     `) as MediaRow[];
     return rows;
   } catch (error) {
