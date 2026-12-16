@@ -18,7 +18,7 @@ import {
   isImageSlot,
   storageKey,
 } from "@/lib/portal/content-keys";
-import { addSitePhoto } from "@/lib/portal/photos";
+import { addSitePhoto, updateSitePhoto } from "@/lib/portal/photos";
 import { BLOB_URL } from "@/lib/portal/upload-rules";
 import { getSession } from "@/lib/portal/session";
 import { codeText } from "@/lib/portal/copy-text";
@@ -190,6 +190,21 @@ export async function addPhoto(
 
   return addSitePhoto(
     { url: formData.get("url"), alt: formData.get("alt"), caption: formData.get("caption") },
+    session.email,
+  );
+}
+
+/** De beschrijving en het bijschrift (plaats en datum) van een foto aanpassen. */
+export async function updatePhoto(
+  _previous: SaveState,
+  formData: FormData,
+): Promise<SaveState> {
+  const { error, session } = await admin();
+  if (error) return { ok: false, message: error };
+
+  return updateSitePhoto(
+    Number(formData.get("id")),
+    { alt: formData.get("alt"), caption: formData.get("caption") },
     session.email,
   );
 }

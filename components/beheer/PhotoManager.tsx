@@ -8,6 +8,7 @@ import {
   type SaveState,
   addPhoto,
   deleteMedia,
+  updatePhoto,
 } from "@/app/(beheer)/beheer/inhoud/actions";
 
 export type PhotoItem = {
@@ -142,7 +143,7 @@ export function PhotoManager({ photos }: { photos: PhotoItem[] }) {
 
         <label className="flex flex-col gap-1">
           <span className="font-mono text-11 text-faint uppercase">
-            Bijschrift <span className="normal-case">— mag leeg</span>
+            Bijschrift <span className="normal-case">— plaats en datum, mag leeg</span>
           </span>
           <input
             type="text"
@@ -172,11 +173,22 @@ export function PhotoManager({ photos }: { photos: PhotoItem[] }) {
   );
 }
 
+/** Het veld zoals in het formulier hieronder, zodat beide er hetzelfde uitzien. */
+const FIELD =
+  "border border-line bg-inset px-4 py-3 text-primary transition-colors duration-[120ms] focus:border-line-strong";
+
 function PhotoRow({ photo }: { photo: PhotoItem }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(
     deleteMedia,
     null,
   );
+  const [saved, save, saving] = useActionState<SaveState, FormData>(
+    updatePhoto,
+    null,
+  );
+  // Na opslaan ververst de server deze pagina (refreshPhotoPages), dus `photo`
+  // komt dan al met de nieuwe tekst binnen; hier hoeft niets bijgehouden.
+  const [editing, setEditing] = useState(false);
 
   if (state?.ok) {
     return (
@@ -187,38 +199,102 @@ function PhotoRow({ photo }: { photo: PhotoItem }) {
   }
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line py-2">
-      <span className="flex items-center gap-4">
-        <Image
-          src={photo.url}
-          alt=""
-          width={64}
-          height={64}
-          className="h-16 w-16 object-cover"
-        />
-        <span className="flex flex-col">
-          <span>{photo.alt}</span>
-          {photo.caption && (
-            <span className="font-mono text-11 text-faint uppercase">
-              {photo.caption}
-            </span>
-          )}
+    <li className="flex flex-col gap-3 border-b border-line py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span className="flex items-center gap-4">
+          <Image
+            src={photo.url}
+            alt=""
+            width={64}
+            height={64}
+            className="h-16 w-16 object-cover"
+          />
+          <span className="flex flex-col">
+            <span>{photo.alt}</span>
+            {photo.caption ? (
+              <span className="font-mono text-11 text-faint uppercase">
+                {photo.caption}
+              </span>
+            ) : (
+              <span className="font-mono text-11 text-faint uppercase">
+                Geen bijschrift
+              </span>
+            )}
+          </span>
         </span>
-      </span>
 
-      <span className="flex items-center gap-3">
-        {state && !state.ok && <span className="text-danger">{state.message}</span>}
-        <form action={action}>
-          <input type="hidden" name="id" value={photo.id} />
+        <span className="flex items-center gap-4">
+          {state && !state.ok && <span className="text-danger">{state.message}</span>}
+          {!editing && saved?.ok && <span className="text-muted">{saved.message}</span>}
           <button
-            type="submit"
-            disabled={pending}
-            className="font-mono text-11 text-muted uppercase underline transition-colors duration-[120ms] hover:text-danger disabled:opacity-60"
+            type="button"
+            onClick={() => setEditing((open) => !open)}
+            aria-expanded={editing}
+            className="font-mono text-11 text-muted uppercase underline transition-colors duration-[120ms] hover:text-primary"
           >
-            {pending ? "Bezig…" : "Verwijderen"}
+            {editing ? "Sluiten" : "Aanpassen"}
           </button>
+          <form action={action}>
+            <input type="hidden" name="id" value={photo.id} />
+            <button
+              type="submit"
+              disabled={pending}
+              className="font-mono text-11 text-muted uppercase underline transition-colors duration-[120ms] hover:text-danger disabled:opacity-60"
+            >
+              {pending ? "Bezig…" : "Verwijderen"}
+            </button>
+          </form>
+        </span>
+      </div>
+
+      {editing && (
+        <form
+          action={save}
+          className="flex flex-col gap-3 pb-2"
+        >
+          <input type="hidden" name="id" value={photo.id} />
+          <label className="flex flex-col gap-1">
+            <span className="font-mono text-11 text-faint uppercase">
+              Bijschrift <span className="normal-case">— plaats en datum, mag leeg</span>
+            </span>
+            <input
+              type="text"
+              name="caption"
+              defaultValue={photo.caption}
+              maxLength={300}
+              placeholder="Loburg, 10 november 2026"
+              className={FIELD}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-mono text-11 text-faint uppercase">
+              Wat is er te zien
+            </span>
+            <input
+              type="text"
+              name="alt"
+              defaultValue={photo.alt}
+              maxLength={300}
+              required
+              className={FIELD}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center border border-line-strong px-5 py-2 font-display text-14 font-bold tracking-wide12 uppercase transition-colors duration-[120ms] hover:border-primary disabled:opacity-60"
+            >
+              {saving ? "Bezig…" : "Opslaan"}
+            </button>
+            {saved && (
+              <span className={saved.ok ? "text-muted" : "text-danger"}>
+                {saved.message}
+              </span>
+            )}
+          </div>
         </form>
-      </span>
+      )}
     </li>
   );
 }

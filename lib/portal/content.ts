@@ -178,6 +178,32 @@ export async function addMedia(
 }
 
 /**
+ * De beschrijving en het bijschrift van een foto aanpassen. Het bestand, de
+ * soort en de volgorde blijven zoals ze zijn.
+ */
+export async function updateMediaText(
+  id: number,
+  text: { alt: string; caption: string },
+  actor: string,
+): Promise<boolean> {
+  const sql = getDb();
+  if (!sql) return false;
+
+  try {
+    const rows = (await sql`
+      UPDATE site_media
+      SET alt = ${text.alt}, caption = ${text.caption}, updated_by = ${actor}
+      WHERE id = ${id} AND kind = 'photo'
+      RETURNING id
+    `) as { id: number }[];
+    return rows.length === 1;
+  } catch (error) {
+    console.error("[inhoud] foto niet aangepast:", error);
+    return false;
+  }
+}
+
+/**
  * Een rij verwijderen en teruggeven wat er stond.
  *
  * Wat er stond is nodig om bij een foto ook het bestand uit de Blob-opslag te

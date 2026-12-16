@@ -4,7 +4,13 @@ import { del } from "@vercel/blob";
 import { revalidatePath, revalidateTag } from "next/cache";
 
 import { log } from "@/lib/portal/audit";
-import { addMedia, CONTENT_TAG, loadMediaFresh, removeMedia } from "@/lib/portal/content";
+import {
+  addMedia,
+  CONTENT_TAG,
+  loadMediaFresh,
+  removeMedia,
+  updateMediaText,
+} from "@/lib/portal/content";
 import { BLOB_URL } from "@/lib/portal/upload-rules";
 
 /**
@@ -52,6 +58,37 @@ export async function addSitePhoto(
   await log({ actor, action: "photo.add", subject: url, detail: alt });
   refreshPhotoPages();
   return { ok: true, message: "De foto staat erbij." };
+}
+
+/**
+ * De beschrijving en het bijschrift van een foto achteraf aanpassen.
+ *
+ * Het bijschrift is wat er op de site over de foto staat, meestal plaats en
+ * datum ("Loburg, 10 november 2026"). Dat werd bij het toevoegen ingevuld en
+ * was daarna niet meer te verbeteren; nu wel, met dezelfde regels als bij
+ * toevoegen: een beschrijving is verplicht, het bijschrift mag leeg.
+ */
+export async function updateSitePhoto(
+  id: number,
+  input: { alt: unknown; caption: unknown },
+  actor: string,
+): Promise<Result> {
+  if (!Number.isInteger(id) || id < 1) return { ok: false, message: "Onbekende foto." };
+  const alt = String(input.alt ?? "").trim().slice(0, 300);
+  const caption = String(input.caption ?? "").trim().slice(0, 300);
+  if (!alt) {
+    return {
+      ok: false,
+      message: "Beschrijf wat er op de foto te zien is. Dat is wat een blinde bezoeker voorgelezen krijgt.",
+    };
+  }
+
+  if (!(await updateMediaText(id, { alt, caption }, actor))) {
+    return { ok: false, message: "Die foto staat er niet (meer), of opslaan mislukte." };
+  }
+  await log({ actor, action: "photo.update", subject: String(id), detail: caption || alt });
+  refreshPhotoPages();
+  return { ok: true, message: "Opgeslagen." };
 }
 
 /** Een foto weghalen, en het bestand uit de opslag. Alleen foto's, geen video's. */
