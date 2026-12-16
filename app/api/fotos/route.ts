@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { authorized } from "@/lib/portal/api-token";
-import { addSitePhoto, listSitePhotos, removeSitePhoto } from "@/lib/portal/photos";
+import { addSitePhoto, listSitePhotos, removeSitePhoto, updateSitePhoto } from "@/lib/portal/photos";
 
 /**
  * De foto's op de site, voor de Band App ("Foto's op de website" daar).
@@ -28,7 +28,11 @@ export async function GET(request: Request) {
   );
 }
 
-/** `{ action: "add", url, alt, caption, actor }` of `{ action: "remove", id, actor }`. */
+/**
+ * `{ action: "add", url, alt, caption, actor }`,
+ * `{ action: "update", id, alt, caption, actor }` (het bijschrift, meestal plaats
+ * en datum, en de beschrijving achteraf aanpassen) of `{ action: "remove", id, actor }`.
+ */
 export async function POST(request: Request) {
   if (!authorized(request)) return deny();
 
@@ -39,9 +43,11 @@ export async function POST(request: Request) {
   const result =
     body.action === "add"
       ? await addSitePhoto({ url: body.url, alt: body.alt, caption: body.caption }, actor)
-      : body.action === "remove"
-        ? await removeSitePhoto(Number(body.id), actor)
-        : null;
+      : body.action === "update"
+        ? await updateSitePhoto(Number(body.id), { alt: body.alt, caption: body.caption }, actor)
+        : body.action === "remove"
+          ? await removeSitePhoto(Number(body.id), actor)
+          : null;
   if (!result) return NextResponse.json({ error: "unknown-action" }, { status: 400 });
 
   return NextResponse.json(

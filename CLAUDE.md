@@ -575,7 +575,8 @@ regels uit `lib/portal/upload-rules.ts`.
 
 Het bijschrift van een foto is wat er op de site bij staat, meestal plaats en
 datum. Dat is achteraf aan te passen in `/beheer/inhoud` (per foto
-"Aanpassen", samen met de beschrijving), via `updateSitePhoto`. Alleen tekst:
+"Aanpassen", samen met de beschrijving), via `updateSitePhoto`, en in de Band
+App (`{ action: "update" }` op `/api/fotos`; daar mag elk lid het). Alleen tekst:
 het bestand en de volgorde blijven, en een video is langs die weg niet te
 wijzigen.
 
