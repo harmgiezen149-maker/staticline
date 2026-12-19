@@ -212,7 +212,7 @@ styles/motion.css   motion tokens en alle beweging, als gewone CSS
 lib/motion/         de motion-laag zonder React: entrees, decode, loader, overgangen, scroll
 components/motion/  het head-script, de lagen in de layout en de twee clientcomponenten
 design-system/      tokens, brandbook, logo's
-docs/               de briefings uit het handover-pakket
+docs/               de briefings uit het handover-pakket; 09 is het actuele overzicht van site + Band App
 ```
 
 `design/v2/reference/` is een zelfstandige HTML-implementatie van de homepage, en
